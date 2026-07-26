@@ -1,0 +1,11 @@
+# Normalise line endings in the repository to LF.
+* text=auto eol=lf
+
+# DOS tooling requires CRLF in the working tree.
+*.BAT text eol=crlf
+*.bat text eol=crlf
+
+# Never touch binary payloads.
+*.lib binary
+*.exe binary
+*.obj binary
