@@ -540,15 +540,24 @@ bypassed by an admin exception; in both cases it protects nothing and adds frict
 
 The rule set:
 
-- **Require status checks to pass:** `build-watcom`, `test-file-driver`. This is the
-  gate that has real content — it is the CI, not the ceremony, that catches mistakes.
+- **Require status checks to pass:** the six contexts that GitHub actually reports:
+  `Build (s)`, `Build (m)`, `Build (c)`, `Build (l)`, `Build (h)` and
+  `Test under DOSBox-X`. These are job *display names*, which is what the protection
+  API matches on — not the job ids `build-watcom` and `test-file-driver`. Requiring
+  the ids would block every merge forever, waiting on a status that is never
+  reported. `build-watcom` is a five-way matrix, so it contributes five contexts,
+  one per memory model. `C90 conformance (advisory)` is deliberately excluded: it is
+  `continue-on-error: true`, and requiring an advisory check would contradict the
+  reason it is advisory. This is the gate that has real content — it is the CI, not
+  the ceremony, that catches mistakes.
 - **Require branches to be up to date before merging.**
 - **Do not require pull-request approvals.** Revisit if and when a second maintainer
   exists.
 - **Block force pushes and branch deletion — but only after the 1.0.0 launch.** The
   initial history rewrite in [§ 7](#7-repository-strategy-rename-in-place) *requires*
   a force push, so protection is enabled as a post-launch step. This ordering is
-  deliberate and must not be reversed.
+  deliberate and must not be reversed. See § 7.4 for why this lands after step 11
+  rather than before step 10.
 - **Include administrators**, since there is no approval requirement left to obstruct
   the maintainer.
 
@@ -604,11 +613,14 @@ design claiming otherwise is wrong.
 
 **`ci.yml` — on push and PR**
 
-| Job | Runner | Does | Gate |
-|---|---|---|---|
-| `build-watcom` | ubuntu-latest | Install Open Watcom V2; build all five memory models with `-wx -we` | **Required.** Zero warnings |
-| `test-file-driver` | ubuntu-latest | Run the unit test suite under **DOSBox-X** (not DOSBox) | **Required.** Covers core + file driver only |
-| `c90-conformance` | ubuntu-latest | Compile the portable core with `gcc -std=c90 -pedantic -Werror` as a *conformance check only*, not a supported build | Advisory |
+| Job (id) | Reported context(s) | Runner | Does | Gate |
+|---|---|---|---|---|
+| `build-watcom` | `Build (s)`, `Build (m)`, `Build (c)`, `Build (l)`, `Build (h)` | ubuntu-latest | Install Open Watcom V2; build all five memory models with `-wx -we` | **Required.** Zero warnings |
+| `test-file-driver` | `Test under DOSBox-X` | ubuntu-latest | Run the unit test suite under **DOSBox-X** (not DOSBox) | **Required.** Covers core + file driver only |
+| `c90-conformance` | `C90 conformance (advisory)` | ubuntu-latest | Compile the portable core with `gcc -std=c90 -pedantic -Werror` as a *conformance check only*, not a supported build | Advisory |
+
+The middle column is what branch protection must be configured with; the job id in
+the first column is not a status context and will never be reported (§ 6.2).
 
 **Removed: `lint-docs`.** A markdown link-checker gating pull requests on a 200-line
 README is friction without payoff; no maintainer of a library this size would keep it.
@@ -833,10 +845,34 @@ Prerequisites P1–P3 above are assumed satisfied.
    delete the underlying tag.
 8. **Re-tag `v1.0.0`** — annotated and signed — on the new history, and publish the
    release with the § 6.6 assets.
-9. **Enable branch protection** (§ 6.2). Last, because step 6 required force pushes.
+9. **Enable branch protection** (§ 6.2). This step moved: see the note below. It
+   must run *after* step 11, not before step 10.
 10. **Verify the redirect** by visiting the old URL, and confirm that a fresh
     `git clone` produces a tree with no `bin/` and no generated HTML.
 11. **Make the repository public** — last, once step 10 has passed.
+
+**Execution order is 1–8, then 10, 11, 9.** Branch protection is not available on
+a private repository under a GitHub Free account: both
+`PUT /repos/{owner}/{repo}/branches/main/protection` and the newer
+`POST /repos/{owner}/{repo}/rulesets` return
+
+```
+403 Upgrade to GitHub Pro or make this repository public to enable this feature.
+```
+
+Step 9 was originally placed last among the write operations because the history
+rewrite in step 6 requires a force push, and protection would block it. That
+reasoning still holds. What changed is the decision to keep the repository private
+throughout the migration (§ "Visibility: identity first, exposure last"), which was
+taken after this sequence was written and makes step 9 unexecutable in place. The
+resulting dependency is:
+
+> protection requires public → public requires validation → validation requires the
+> release to exist
+
+so protection lands after step 11. The force-push window this leaves open is a few
+minutes on a repository with one maintainer and no collaborators, which is a smaller
+risk than publishing an unvalidated tree in order to preserve a step number.
 
 **Do not delete the local mirror backup until step 10 passes.**
 
@@ -996,7 +1032,9 @@ that is not intended to be supported.
 - [ ] Annotated `v1.0.0` tag on the new history, signed unless § 7.3 P2 recorded the
       decision to ship unsigned
 - [ ] Release published with the § 6.6 asset
-- [ ] Branch protection enabled — **after** the force push (§ 6.2)
+- [ ] Branch protection enabled — **after** the force push, and after the repository
+      is made public, with the six reported contexts rather than the job ids
+      (§ 6.2, § 7.4)
 - [ ] **Manual gate:** verified on 86Box and, if available, real 5150 hardware; the
       exact configuration recorded in `HARDWARE.md`. If unavailable, the untested
       state is stated explicitly rather than implied to be covered
