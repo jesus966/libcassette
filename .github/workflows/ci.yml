@@ -44,7 +44,7 @@ jobs:
 
       - name: Upload test binaries
         if: matrix.model == 'c'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tests-compact
           path: build/tests/*.exe
