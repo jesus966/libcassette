@@ -68,13 +68,29 @@ because there is no supported upgrade path from an unreleased tree.
 
 ### Known limitations
 
-- The `ibm5150` driver has **not** been verified on real IBM PC 5150
-  hardware or on a ROM-accurate emulator. See `docs/HARDWARE.md`.
-- Whether `INT 15h AH=03h` reports an actionable write status is
-  unconfirmed; the driver does not currently inspect the carry flag or
-  `AH` after a write.
-- Neither DOSBox nor DOSBox-X emulates `INT 15h` cassette services, so the
-  `ibm5150` driver has no automated runtime coverage.
+The `ibm5150` driver **has been verified** on an original IBM PC 5150 and
+under PCem: a `tape_write()` / `tape_read()` round trip, with the returned
+data compared against what was written, in both cases through the real
+cassette BIOS. See `docs/HARDWARE.md` for the tested configurations and
+the limits of that claim. What follows is what remains genuinely open.
+
+- **The verification covers two configurations, not the platform.** Other
+  PC compatibles, clones and emulators — 86Box included — are not covered
+  by it and should not be assumed to work. The 5150 shipped with several
+  ROM revisions; one machine and one emulator passing does not
+  characterise that space.
+- **Only the success path was exercised.** No read error, missing device
+  or media defect was deliberately induced, so the driver's error mapping
+  is reasoned-about rather than observed.
+- **Whether `INT 15h AH=03h` reports an actionable write status is still
+  unconfirmed.** The driver does not inspect the carry flag or `AH` after
+  a write. Settling this needs a deliberately induced write failure, which
+  the round-trip test did not perform; a successful write says nothing
+  about what a failing one reports.
+- **There is no automated coverage of the `ibm5150` driver.** Neither
+  DOSBox nor DOSBox-X emulates `INT 15h` cassette services, so CI cannot
+  exercise it. The hardware verification above is a manual result for this
+  release, not a check that will catch a future regression.
 - `tape_open()` accepts unrecognised mode strings and falls back to
   read-only rather than failing.
 
