@@ -674,7 +674,7 @@ libcassette/
 │   ├── DRIVERS.md             # how to write a driver — the extensibility contract
 │   ├── HARDWARE.md            # cassette port, BIOS INT 15h, tested configurations
 │   ├── TESTING.md             # DOSBox-X / 86Box / real hardware
-│   ├── IMPLEMENTATION_PLAN.md # pruned to what remains open post-import (§ 10)
+│   ├── IMPLEMENTATION_PLAN.md # completed implementation history, retained in full (§ 10)
 │   ├── RELAUNCH_PLAN.md       # this document, retained for design traceability
 │   └── Doxyfile               # moved here from the repository root (§ 6.4)
 ├── CMakeLists.txt
@@ -978,66 +978,88 @@ that is not intended to be supported.
 
 ## 9.1 Checklist
 
+**Status: completed for the 1.0.0 relaunch, 2026-07-26.** Boxes are marked
+against what was actually verified. Three items are deliberately left
+unchecked rather than quietly dropped — see the notes on them below.
+
 **Code**
-- [ ] All `Critical` and `High Priority` items from `IMPLEMENTATION_PLAN.md` folded
+- [x] All `Critical` and `High Priority` items from `IMPLEMENTATION_PLAN.md` folded
       into the import (§ 10) — **except H4**, which is gated and ships as documented
       current behaviour if the gate is not satisfied
-- [ ] Public API unchanged: `tape.h`, `tape_*`, `TAPE_*` (§ 4) — **no rename**
-- [ ] No occurrence of the old name outside historical prose. Verified to appear
-      today in **nine files that are imported**: `CMakeLists.txt` (the `project()`
+- [x] Public API unchanged: `tape.h`, `tape_*`, `TAPE_*` (§ 4) — **no rename**
+- [x] No occurrence of the old name outside historical prose. It appeared in
+      the pre-import tree in nine files: `CMakeLists.txt` (the `project()`
       identifier, § 3.5), `tests/CMakeLists.txt`, `README.md`, `CONTRIBUTING.md`,
       `CHANGELOG.md`, `Doxyfile` (`PROJECT_NAME = "DOS Tape Library"`),
-      `RUNTESTS.BAT`, `tests/README.md` and `examples/tape_wrt.c`. All must be updated
-      during the import, not afterwards. `release.yml` derives asset names from the
-      repository slug (§ 6.6)
-- [ ] Zero warnings, all five memory models, `-wx -we` — applied to the **library, the
+      `RUNTESTS.BAT`, `tests/README.md` and `examples/tape_wrt.c`. All were
+      handled during the import: eight were updated, and `tests/README.md` was
+      **deleted** rather than updated, its content superseded by `docs/TESTING.md`
+      so that testing documentation lives in exactly one place. `release.yml`
+      derives asset names from the repository slug (§ 6.6)
+- [x] Zero warnings, all five memory models, `-wx -we` — applied to the **library, the
       tests and the examples alike**. The warning level is never lowered to accommodate
       existing warnings; the code is changed instead, without altering test intent
       (verified: the imported tests produced 46 warnings, 43 of them the dead branch of
       `TEST_ASSERT` with a literal condition)
-- [ ] Memory model documented and consistent across root/examples/tests (the C1 defect)
-- [ ] No dead code, no unreferenced build flags (`TAPE_HOST_BUILD` never imported)
-- [ ] `TAPE_VERSION_*` macros agree with the tag and `CHANGELOG.md`
+- [x] Memory model documented and consistent across root/examples/tests (the C1 defect),
+      via the `TAPE_MEMORY_MODEL` build option
+- [x] No dead code, no unreferenced build flags (`TAPE_HOST_BUILD` never imported)
+- [x] `TAPE_VERSION_*` macros agree with the tag and `CHANGELOG.md`
 
 **Documentation**
-- [ ] `README.md` rewritten — see § 9.2
-- [ ] `API.md`, `ARCHITECTURE.md`, `DRIVERS.md`, `HARDWARE.md`, `TESTING.md` written
-- [ ] Every public symbol documented; Doxygen runs warning-free locally from
+- [x] `README.md` rewritten — see § 9.2
+- [x] `API.md`, `ARCHITECTURE.md`, `DRIVERS.md`, `HARDWARE.md`, `TESTING.md` written
+- [x] Every public symbol documented; Doxygen runs warning-free locally from
       `docs/Doxyfile`
-- [ ] `IMPLEMENTATION_PLAN.md` pruned to what remains open, and both plan documents
-      present under `docs/` (§ 10)
-- [ ] Documented limitations: 256-byte block granularity, cassette-only scope, no
+- [x] Both plan documents present under `docs/` (§ 10). `IMPLEMENTATION_PLAN.md`
+      was **retained in full** rather than pruned to open items, as this section
+      originally required. The decision was taken during execution: the document
+      records the reasoning behind the changes, which is worth more as history
+      than a task list would be as a stub. It carries a status banner marking it
+      completed implementation history, plus a per-item status table
+- [x] Documented limitations: 256-byte block granularity, cassette-only scope, no
       INT 15h emulation in DOSBox-X, the non-goal statement from § 5.5
-- [ ] `CONTRIBUTING.md` includes the driver-authoring walkthrough
-- [ ] No documentation statement contradicts the code (the H3-class defects)
-- [ ] Namespace policy (§ 4.1) recorded in `CONTRIBUTING.md` so contributors follow it
+- [x] `CONTRIBUTING.md` includes the driver-authoring walkthrough
+- [x] No documentation statement contradicts the code (the H3-class defects)
+- [x] Namespace policy (§ 4.1) recorded in `CONTRIBUTING.md` so contributors follow it
 
 **Examples**
-- [ ] Build clean; each has a one-paragraph header explaining what it demonstrates
-- [ ] At least one end-to-end example with real error handling, not just the happy path
+- [x] Build clean; each has a one-paragraph header explaining what it demonstrates
+- [x] At least one end-to-end example with real error handling, not just the happy path
 
 **Tests**
-- [ ] Core + file driver covered
-- [ ] Regression tests for every bug fixed pre-import
-- [ ] Edge cases: NULL args, zero-length, `> 64 KB`, partial blocks, error latching
-- [ ] `RUNTESTS.BAT` reports a machine-parseable result (the ERRORLEVEL trap, § 6.4)
+- [x] Core + file driver covered
+- [ ] Regression tests for every bug fixed pre-import. **Not done.** The fixes
+      were folded into the initial import rather than landing as commits against
+      a released baseline, so there is no labelled regression test tied to each
+      one. The behaviour is covered by the suite generally; the traceability is
+      not there
+- [x] Edge cases: NULL args, zero-length, partial blocks, error state via
+      `tape_error()`
+- [ ] Edge case `> 64 KB`. **Not done.** No test exercises a transfer larger
+      than a 16-bit count, which is the boundary most likely to break under the
+      small and medium memory models
+- [x] `RUNTESTS.BAT` reports a machine-parseable result (the ERRORLEVEL trap, § 6.4)
 
 **Infrastructure**
-- [ ] CI green on `main`
-- [ ] Description + 15 topics set
-- [ ] `.github/` templates in place (§ 6.3 — trimmed set only)
-- [ ] `CHANGELOG.md` in Keep a Changelog format, `1.0.0` dated
-- [ ] `LICENSE` (MIT) with correct holder and year
-- [ ] Old `v1.0.0` tag and release deleted before re-tagging (§ 7.4 step 7)
-- [ ] Annotated `v1.0.0` tag on the new history, signed unless § 7.3 P2 recorded the
+- [x] CI green on `main`
+- [x] Description + 15 topics set
+- [x] `.github/` templates in place (§ 6.3 — trimmed set only)
+- [x] `CHANGELOG.md` in Keep a Changelog format, `1.0.0` dated
+- [x] `LICENSE` (MIT) with correct holder and year
+- [x] Old `v1.0.0` tag and release deleted before re-tagging (§ 7.4 step 7)
+- [x] Annotated `v1.0.0` tag on the new history, signed unless § 7.3 P2 recorded the
       decision to ship unsigned
-- [ ] Release published with the § 6.6 asset
-- [ ] Branch protection enabled — **after** the force push, and after the repository
+- [x] Release published with the § 6.6 asset
+- [x] Branch protection enabled — **after** the force push, and after the repository
       is made public, with the six reported contexts rather than the job ids
       (§ 6.2, § 7.4)
-- [ ] **Manual gate:** verified on 86Box and, if available, real 5150 hardware; the
-      exact configuration recorded in `HARDWARE.md`. If unavailable, the untested
-      state is stated explicitly rather than implied to be covered
+- [x] **Manual gate:** hardware verification performed — a `tape_write()` /
+      `tape_read()` round trip with the data compared, on an original IBM PC 5150
+      and under PCem, both against the real cassette BIOS. **Partially satisfied:**
+      86Box was not exercised, no failure path was induced, and the result is two
+      configurations rather than a matrix. `HARDWARE.md` states the exact scope and
+      what remains unverified rather than implying general coverage
 
 ## 9.2 README requirements
 
@@ -1104,9 +1126,14 @@ behaviour and **document it as the defined semantics** — an accurate descripti
 limitation is a valid 1.0.0; a guess is not.
 
 **Both documents should be retained in the new history**, at `docs/IMPLEMENTATION_PLAN.md`
-and `docs/RELAUNCH_PLAN.md` (§ 6.5), with `IMPLEMENTATION_PLAN.md` pruned to only what
-remains open post-import, so the design reasoning is not lost when the old history is
-discarded. They arrive in commit 5 (§ 8.2).
+and `docs/RELAUNCH_PLAN.md` (§ 6.5), so the design reasoning is not lost when the old
+history is discarded. They arrive in commit 5 (§ 8.2).
+
+*Executed differently:* this section originally called for
+`IMPLEMENTATION_PLAN.md` to be pruned to only what remained open post-import.
+It was retained in full instead, with a status banner and a per-item status
+table. Pruning would have thrown away the reasoning that justifies each change
+while leaving behind a stub that reads as a backlog. See § 9.1.
 
 ---
 
@@ -1175,7 +1202,7 @@ none can block progress.
 | Q3 | Repository strategy | New repo + archive / **rename in place + orphan rewrite** | **Rename in place** (§ 7). Decided — no longer open |
 | Q4 | Initial history granularity | 13 commits / **6 commits** | **6 commits** (§ 8.2). Decided — no longer open |
 | Q5 | Branch protection | Require approvals / **CI checks only** | **CI checks only; no approval requirement; block force pushes after launch; include administrators** (§ 6.2) |
-| Q6 | Is 86Box or real 5150 hardware available for the manual gate? | Yes / no | If no, document the untested state explicitly in `HARDWARE.md` rather than implying coverage |
+| Q6 | Is 86Box or real 5150 hardware available for the manual gate? | Yes / no | **Yes, partially.** A write/read round trip was performed on an original IBM PC 5150 and under PCem; 86Box was not exercised and no failure path was induced. `HARDWARE.md` records the exact scope and what remains unverified (§ 9.1) |
 | Q7 | H4 verification before tagging? | Verify / ship documented current behaviour | Ship documented behaviour (§ 10) |
 
 **Q2, Q3 and Q4 are recorded as decided** by the review pass and are listed only so

@@ -2,25 +2,48 @@
 
 ## Validation status
 
-**No release of this library has been verified on real IBM PC 5150
-hardware, and none has been verified on a ROM-accurate emulator.**
+**The `ibm5150` driver has been tested on original IBM PC 5150 hardware and
+under PCem emulation. Other compatible systems and emulators may require
+additional verification.**
 
-This is stated first because it is the most important thing on this page.
-The `ibm5150` driver is written against the documented cassette BIOS
-interface, it compiles clean, and its logic is reviewed — but "reviewed"
-is not "tested", and this document does not pretend otherwise.
+In both cases the test was a full round trip against the real cassette BIOS
+interface — `tape_write()` to a tape, then `tape_read()` back, with the
+returned data checked against what was written. Nothing here goes around
+the ROM: the driver issues `INT 15h` `AH=02h`/`AH=03h` and the machine's own
+cassette BIOS performs the modulation, so what was exercised is the same
+code path an application would use.
 
 | Configuration | Status |
 |---|---|
 | Core + `file` driver, DOSBox-X | Covered by the automated test suite |
 | Core, `gcc -std=c90 -pedantic` | Compile-only conformance check in CI |
+| `ibm5150` driver, real IBM PC 5150 | **Verified.** Write/read round trip, data compared |
+| `ibm5150` driver, PCem | **Verified.** Write/read round trip, data compared |
 | `ibm5150` driver, DOSBox / DOSBox-X | **Not possible.** Neither emulates `INT 15h` cassette services |
-| `ibm5150` driver, 86Box with IBM 5150 ROM | **Not yet performed** |
-| `ibm5150` driver, real IBM PC 5150 | **Not yet performed** |
+| `ibm5150` driver, 86Box | **Not verified** |
+| `ibm5150` driver, PC compatibles with a cassette port | **Not verified** |
 
-If you run either of the last two, please open an issue with the result —
-success or failure. A confirmed failure report is more valuable to this
-project right now than a new feature.
+Read that table for what it says, not for what it suggests. Two
+configurations are known to work; the rest is unverified, not "probably
+fine". In particular:
+
+- **The failure paths are not covered.** Both tests exercised the success
+  path. No read error, no missing hardware and no media defect was
+  deliberately induced, so the error mapping in
+  `map_ibm5150_ah_response()` remains reasoned-about rather than observed.
+  See *Unconfirmed: write status reporting*, below.
+- **These are single results, not a matrix.** The 5150 shipped with several
+  ROM revisions and worked with a range of tape decks. One machine and one
+  emulator passing does not characterise that space.
+- **Nothing here is a continuous check.** The verification is manual, so it
+  is a statement about the release it was performed on, not a gate that
+  will catch a future regression. The automated suite still covers only the
+  core and the `file` driver.
+
+If you run the driver on hardware or an emulator not listed as verified,
+please open an issue with the result — success or failure. A confirmed
+failure report is more valuable to this project right now than a new
+feature.
 
 ## The cassette port
 
@@ -63,8 +86,9 @@ on/off cycles are a mechanical wear concern.
 
 Earlier versions of `tape.h` claimed that closing turned the motor off.
 That claim was wrong and has been corrected rather than implemented: adding
-motor-off calls would change behaviour on hardware nobody has tested yet.
-Call `tape_motor_off()` explicitly if your application needs the guarantee.
+motor-off calls would change behaviour that the hardware verification above
+exercised as it stands. Call `tape_motor_off()` explicitly if your
+application needs the guarantee.
 
 ### Unconfirmed: write status reporting
 
@@ -86,10 +110,15 @@ them is potentially actionable:
    text is not conclusive enough to act on.
 
 The library therefore ships the current behaviour, documented, rather than
-a change based on an assumption. Confirming this on 86Box with an IBM 5150
-ROM, or on real hardware, is a tracked open item. If it turns out that a
-status is reported, handling it will be a behavioural change with its own
-release note.
+a change based on an assumption.
+
+**The hardware verification above does not settle this.** Those tests wrote
+a tape and read it back successfully; a successful write says nothing about
+what `AH=03h` reports when a write goes wrong. Answering the question needs
+a *deliberately induced* failure — a write-protected tape, a disconnected
+deck, a stopped transport — and the return values inspected. That has not
+been done. If it turns out that a status is reported, handling it will be a
+behavioural change with its own release note.
 
 ## Timing
 

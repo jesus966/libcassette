@@ -99,12 +99,15 @@ nothing to run the driver against. This is a limitation of the emulators,
 not something the test suite can work around, and any CI design claiming to
 cover the hardware driver is wrong.
 
-86Box can run an IBM 5150 ROM and is the realistic path to real coverage —
-but it needs copyrighted IBM ROM images, which cannot be distributed in a
-public workflow. It remains a **manual** pre-release gate.
+86Box can run an IBM 5150 ROM and would extend that coverage — but it needs
+copyrighted IBM ROM images, which cannot be distributed in a public
+workflow. Hardware coverage therefore stays a **manual** pre-release gate.
 
-Current status of that gate is recorded honestly in
-[HARDWARE.md](HARDWARE.md): it has not yet been performed.
+That gate has been performed for 1.0.0: a write/read round trip on an
+original IBM PC 5150 and under PCem. It is a manual result on two
+configurations, not a regression check, and it did not cover any failure
+path. [HARDWARE.md](HARDWARE.md) records the precise scope and the limits
+of that claim.
 
 ## Adding a test
 

@@ -37,7 +37,10 @@ first device that implements it. See
   with Open Watcom. A `gcc -std=c90 -pedantic` compile of the portable core
   runs in CI as a *conformance check only*; a native host build is not a
   supported configuration.
-- **Not verified on real hardware.** See
+- **Hardware coverage is manual and narrow.** The `ibm5150` driver has been
+  verified by a write/read round trip on an original IBM PC 5150 and under
+  PCem; nothing else is verified, no failure path was exercised, and no
+  automated test covers the hardware driver. See
   [docs/HARDWARE.md](docs/HARDWARE.md) for exactly what has and has not
   been tested.
 

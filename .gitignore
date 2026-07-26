@@ -1,5 +1,8 @@
 # Build output
-/build/
+# build*/ rather than build/: CONTRIBUTING.md documents per-model build
+# directories (build-s, build-m, build-c, build-l, build-h), and the
+# narrower pattern left their CMake infrastructure untracked-but-visible.
+/build*/
 /cmake-build-*/
 /bin/
 *.obj
