@@ -60,3 +60,7 @@ target_compile_options(tape PRIVATE
         -za          # ANSI C compliance
         -d0          # No debugging information
 )
+
+# Test suite
+enable_testing()
+add_subdirectory(tests)
