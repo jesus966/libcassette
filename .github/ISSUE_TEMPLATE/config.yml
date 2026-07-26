@@ -1,0 +1,16 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/jesus966/libcassette/discussions
+    about: >
+      Usage questions, feature ideas and "could it do X?" belong in
+      Discussions. Issues are for defects and confirmed work.
+  - name: Hardware test result
+    url: https://github.com/jesus966/libcassette/discussions
+    about: >
+      Ran it on a real 5150 or on 86Box? Please share the result, working
+      or not. See docs/HARDWARE.md.
+  - name: Security report
+    url: https://github.com/jesus966/libcassette/security/advisories/new
+    about: >
+      Report memory-safety defects privately. See SECURITY.md for scope.

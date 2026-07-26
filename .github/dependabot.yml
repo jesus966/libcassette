@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # GitHub Actions is the only dependency ecosystem this project has.
+  # There is no package manager in a C90 + Open Watcom project, and
+  # enabling more ecosystems would only generate noise.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"
+    labels:
+      - dependencies

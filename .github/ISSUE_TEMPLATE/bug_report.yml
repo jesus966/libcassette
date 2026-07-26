@@ -1,0 +1,121 @@
+name: Bug report
+description: Report a defect in the library, the tests or the build
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: `docs/HARDWARE.md` lists what has and has not been
+        verified. If you are reporting a result from real hardware or from
+        86Box, that is very welcome — whether it worked or not.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: A minimal program is worth far more than a description.
+      placeholder: |
+        1. Build with ...
+        2. Run ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: driver
+    attributes:
+      label: Driver
+      options:
+        - tape_device_ibm5150
+        - tape_device_file
+        - Not driver-specific
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target
+    attributes:
+      label: Where it runs
+      options:
+        - Real IBM PC 5150
+        - Other real hardware
+        - 86Box
+        - DOSBox-X
+        - DOSBox
+        - Other emulator
+    validations:
+      required: true
+
+  - type: input
+    id: hardware_detail
+    attributes:
+      label: Hardware or emulator detail
+      description: >
+        Machine and ROM revision, or emulator name and version. For a real
+        5150, the tape deck and media matter too.
+      placeholder: 86Box 4.2, IBM 5150 ROM revision 3
+    validations:
+      required: true
+
+  - type: input
+    id: dos
+    attributes:
+      label: DOS version
+      placeholder: PC DOS 2.10
+    validations:
+      required: true
+
+  - type: input
+    id: compiler
+    attributes:
+      label: Compiler and version
+      placeholder: Open Watcom V2, 2.0 beta (build date)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: memory_model
+    attributes:
+      label: Memory model
+      options:
+        - Compact (-mc)
+        - Small (-ms)
+        - Medium (-mm)
+        - Large (-ml)
+        - Huge (-mh)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Library version
+      description: The output of tape_version(), or the tag or commit you built.
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Full build or test output. Do not truncate it.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues
+          required: true
+        - label: I built with `-D CMAKE_C_COMPILER=wcl`, not `wcc`
+          required: true
