@@ -64,3 +64,6 @@ target_compile_options(tape PRIVATE
 # Test suite
 enable_testing()
 add_subdirectory(tests)
+
+# Usage examples
+add_subdirectory(examples)
