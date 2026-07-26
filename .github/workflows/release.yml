@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build and publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Open Watcom V2
+        uses: open-watcom/setup-watcom@v1
+        with:
+          version: "2.0"
+          target: dos
+
+      - name: Derive names
+        id: names
+        # Every release-facing name derives from the repository slug, never
+        # from the API prefix. If the repository is ever renamed again, the
+        # asset follows automatically instead of drifting.
+        run: |
+          echo "project=${{ github.event.repository.name }}" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build all five memory models
+        run: |
+          for m in s m c l h; do
+            cmake -S . -B "build-$m" -G "Watcom WMake" \
+                  -D CMAKE_SYSTEM_NAME=DOS \
+                  -D CMAKE_SYSTEM_PROCESSOR=I86 \
+                  -D CMAKE_C_COMPILER=wcl \
+                  -D TAPE_MEMORY_MODEL="$m"
+            cmake --build "build-$m"
+          done
+
+      - name: Assemble the Watcom package
+        env:
+          PROJECT: ${{ steps.names.outputs.project }}
+          VERSION: ${{ steps.names.outputs.version }}
+        run: |
+          PKG="$PROJECT-$VERSION-watcom"
+          mkdir -p "$PKG/LIB" "$PKG/INCLUDE" "$PKG/BIN"
+
+          for m in s m c l h; do
+            cp "build-$m/tape.lib" "$PKG/LIB/TAPE$(echo "$m" | tr 'a-z' 'A-Z').LIB"
+          done
+
+          cp include/tape.h "$PKG/INCLUDE/TAPE.H"
+          cp build-c/examples/*.exe "$PKG/BIN/"
+          cp LICENSE "$PKG/LICENSE.TXT"
+
+          cat > "$PKG/README.TXT" <<EOF
+          $PROJECT $VERSION - Open Watcom package
+
+          LIB/TAPES.LIB   small   memory model
+          LIB/TAPEM.LIB   medium  memory model
+          LIB/TAPEC.LIB   compact memory model
+          LIB/TAPEL.LIB   large   memory model
+          LIB/TAPEH.LIB   huge    memory model
+
+          INCLUDE/TAPE.H  the public header
+          BIN/            prebuilt examples, compact model
+
+          Link the library whose letter matches the memory model you compile
+          your own code with. Open Watcom refuses to link a mixture.
+
+          Source, documentation and issue tracker:
+          https://github.com/${{ github.repository }}
+          EOF
+
+          zip -r "$PKG.zip" "$PKG"
+
+      - name: Extract the changelog section
+        env:
+          VERSION: ${{ steps.names.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { inside = 1; next }
+            inside && /^## \[/     { exit }
+            inside                 { print }
+          ' CHANGELOG.md > RELEASE_NOTES.md
+          if [ ! -s RELEASE_NOTES.md ]; then
+            echo "::error::CHANGELOG.md has no section for $VERSION"
+            exit 1
+          fi
+          cat RELEASE_NOTES.md
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ steps.names.outputs.project }} ${{ steps.names.outputs.version }}
+          body_path: RELEASE_NOTES.md
+          files: ${{ steps.names.outputs.project }}-${{ steps.names.outputs.version }}-watcom.zip
+          fail_on_unmatched_files: true

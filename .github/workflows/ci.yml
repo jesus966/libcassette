@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-watcom:
+    name: Build (${{ matrix.model }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Open Watcom refuses to link objects built for different memory
+        # models, so every model is built end to end: library, tests and
+        # examples together. A per-model link failure is the whole point
+        # of this matrix.
+        model: [s, m, c, l, h]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Open Watcom V2
+        uses: open-watcom/setup-watcom@v1
+        with:
+          version: "2.0"
+          target: dos
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G "Watcom WMake" \
+                -D CMAKE_SYSTEM_NAME=DOS \
+                -D CMAKE_SYSTEM_PROCESSOR=I86 \
+                -D CMAKE_C_COMPILER=wcl \
+                -D TAPE_MEMORY_MODEL=${{ matrix.model }}
+
+      - name: Build
+        # -wx -we is set on every target, so any warning fails here.
+        run: cmake --build build
+
+      - name: Upload test binaries
+        if: matrix.model == 'c'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-compact
+          path: build/tests/*.exe
+          if-no-files-found: error
+
+  test-file-driver:
+    name: Test under DOSBox-X
+    runs-on: ubuntu-24.04
+    needs: build-watcom
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download test binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: tests-compact
+          path: dostests
+
+      - name: Install DOSBox-X
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dosbox-x
+
+      - name: Run the suite
+        # DOS ERRORLEVEL does not reach the emulator's host exit status, so
+        # the run below can never be the gate. Output is written to a file
+        # on the mounted drive and parsed on the host in the next step.
+        # Do not replace this with a check of DOSBox-X's exit code: it
+        # reports success on a completely failing suite.
+        run: |
+          # RUNTESTS.BAT expects the executables in a TESTS subdirectory,
+          # so the mounted drive has to reproduce that layout.
+          mkdir -p dosdrive/TESTS
+          mv dostests/*.exe dosdrive/TESTS/
+          cp RUNTESTS.BAT dosdrive/
+          cat > dosdrive/GO.BAT <<'EOF'
+          @ECHO OFF
+          CALL RUNTESTS.BAT > RESULTS.TXT
+          EOF
+          dosbox-x -silent -exit \
+            -c "MOUNT C ./dosdrive" \
+            -c "C:" \
+            -c "CALL GO.BAT" \
+            -c "EXIT" || true
+
+      - name: Check the results
+        run: |
+          if [ ! -f dosdrive/RESULTS.TXT ]; then
+            echo "::error::the suite produced no output at all"
+            exit 1
+          fi
+          cat dosdrive/RESULTS.TXT
+          if grep -q '\[FAIL\]' dosdrive/RESULTS.TXT; then
+            echo "::error::at least one assertion failed"
+            exit 1
+          fi
+          if ! grep -q '\[PASS\]' dosdrive/RESULTS.TXT; then
+            echo "::error::no assertion ran"
+            exit 1
+          fi
+
+  c90-conformance:
+    name: C90 conformance (advisory)
+    runs-on: ubuntu-24.04
+    # Advisory only. A native host build is NOT a supported configuration:
+    # this compiles the portable core to check that it is standards-clean,
+    # nothing more. It must never become a way to ship a host library.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile the portable core
+        run: |
+          gcc -std=c90 -pedantic -Werror -Wall -Wextra \
+              -Iinclude -Isrc -c src/tape.c -o /dev/null
