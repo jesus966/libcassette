@@ -93,7 +93,7 @@ jobs:
           cat RELEASE_NOTES.md
 
       - name: Publish the release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: ${{ steps.names.outputs.project }} ${{ steps.names.outputs.version }}
           body_path: RELEASE_NOTES.md
